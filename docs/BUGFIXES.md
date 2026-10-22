@@ -73,3 +73,41 @@
 11. **PATH hygiene** — `~/.local/bin` was not on PATH; added to `~/.bashrc`
     so miner scripts and the linAV wrapper resolve.
 
+## Open incidents
+
+12. **PAM faillock live rollout broke sudo/polkit for `livings`** (2026-10-22)
+   - Installed `/etc/pam.d/system-auth`, `system-auth-remote`,
+     `system-login-remote`, `system-remote-login`, `sddm-autologin`,
+     `kde-fingerprint`, `kde-smartcard`, `/etc/security/faillock.conf`, and
+     `/etc/tmpfiles.d/faillock.conf` at 12:18:21.
+   - Policy intent: non-`livings` permanent lockout after one failure;
+     `livings` unlimited locally; remote `livings` 5 failures / 24h.
+   - Regression: polkit/pkexec for `livings` returns `PAM_PERM_DENIED` after
+     `pam_succeed_if` reports `user = livings`; no `pam_unix` auth failure is
+     logged. `sudo` uses the same `system-auth` and is presumed broken.
+   - Staging tests via `pam_start_confdir` passed, so the live failure was not
+     reproduced by the harness. Do not reapply until a correct-password local
+     `livings` login is verified live.
+   - Backups: `/etc/pam.d/system-auth.bak.20261022-121821`,
+     `/etc/pam.d/system-remote-login.bak.20261022-121821`,
+     `/etc/pam.d/sddm-autologin.bak.20261022-121821`,
+     `/etc/security/faillock.conf.bak.20261022-121821`.
+   - Recovery helper: `/home/livings/recover-pam.sh`; pre-change snapshot:
+     `/.snapshots/6/snapshot/etc/pam.d/system-auth`.
+
+13. **BDE PAM helper is not a root/password helper** (2026-10-22)
+   - `bde-auth`, `bde-verify`, and `bde-daemon.py` default to
+     `/run/user/1000/bde-daemon.sock`, while `scripts/install-bde.sh` waits for
+     `/var/run/bde-daemon.sock` and the README documents that path. Enrollment
+     and PAM calls can disagree about which socket is authoritative.
+   - `bde-enroll` writes to `/var/lib/bde-daemon`, but the installer creates
+     that directory as `0700 root`; the documented non-root enrollment command
+     cannot write a profile.
+   - `hardlock/bde-hardlock.pam` uses `auth sufficient bde-auth` followed by
+     `auth required pam_deny.so`, removing password fallback. It must not be
+     deployed without a tested recovery path.
+   - The helper is not installed on this host. No `opencode-root` broker or
+     password helper exists at `/usr/local/sbin/opencode-root`,
+     `/usr/local/bin/opencode-sudo`, `/etc/opencode-root`, or
+     `/run/opencode-root`.
+
