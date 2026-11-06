@@ -14,7 +14,8 @@
 set -euo pipefail
 
 PORT="${SOLO_DOGE_STRATUM_PORT:-3335}"
-THREADS="${SOLO_DOGE_THREADS:-4}"
+THREADS="${SOLO_DOGE_THREADS:-$(( $(nproc 2>/dev/null || echo 4) / 2 ))}"
+[ "${THREADS}" -lt 1 ] && THREADS=1
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if ! (exec 3<>"/dev/tcp/127.0.0.1/${PORT}") 2>/dev/null; then

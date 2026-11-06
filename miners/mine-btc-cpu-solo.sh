@@ -14,7 +14,8 @@
 set -euo pipefail
 
 PORT="${SOLO_BTC_STRATUM_PORT:-3333}"
-THREADS="${SOLO_BTC_THREADS:-4}"
+THREADS="${SOLO_BTC_THREADS:-$(( $(nproc 2>/dev/null || echo 4) / 2 ))}"
+[ "${THREADS}" -lt 1 ] && THREADS=1
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if ! (exec 3<>"/dev/tcp/127.0.0.1/${PORT}") 2>/dev/null; then

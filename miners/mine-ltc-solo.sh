@@ -14,7 +14,8 @@
 set -euo pipefail
 
 PORT="${SOLO_LTC_STRATUM_PORT:-3334}"
-THREADS="${SOLO_LTC_THREADS:-4}"
+THREADS="${SOLO_LTC_THREADS:-$(( $(nproc 2>/dev/null || echo 4) / 2 ))}"
+[ "${THREADS}" -lt 1 ] && THREADS=1
 BRIDGE="${SOLO_BRIDGE:-solo_bridge.py}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
